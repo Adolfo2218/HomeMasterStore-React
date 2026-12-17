@@ -1,11 +1,11 @@
 import React from 'react';
-import {montar,pulsar,esperar,apiMock,adminApi} from './utils.jsx';
+import {montar,pulsar,esperar,apiMock,adminApi,vendedorApi} from './utils.jsx';
 import {ProductoCard,Header,GridProductos,TabsProductos,CarritoPagina} from '../components/Tienda.jsx';
 import {Layout} from '../components/Layout.jsx';
 import {productos} from '../data/productos.js';
 const p={id:99,nombre:'Test de jardín',precio:12.5,precioAnterior:18,imagen:'img/1.jpg',etiqueta:'Oferta',categoria:'Semillas'};
 describe('Componentes de tienda',()=>{let v;beforeEach(()=>{localStorage.clear();apiMock.reset()});afterEach(async()=>{if(v)await v.desmontar();v=null});const mount=async(node)=>v=await montar(node);const q=(s)=>v.container.querySelector(s);const all=(s)=>v.container.querySelectorAll(s);
- it('27. ProductoCard muestra props y precios',async()=>{await mount(<ProductoCard producto={p}/>);expect(v.container.textContent).toContain(p.nombre);expect(v.container.textContent).toContain('12.50');expect(v.container.textContent).toContain('18.00');expect(q('img').getAttribute('src')).toContain('img/1.jpg');expect(v.container.textContent).toContain('Oferta')});
+ it('27. ProductoCard muestra props y precios',async()=>{await mount(<ProductoCard producto={p}/>);expect(v.container.textContent).toContain(p.nombre);expect(v.container.textContent).toContain('$13');expect(v.container.textContent).toContain('$18');expect(q('img').getAttribute('src')).toContain('img/1.jpg');expect(v.container.textContent).toContain('Oferta')});
  it('28. Sin oferta ni precio anterior los omite',async()=>{await mount(<ProductoCard producto={{...p,etiqueta:undefined,precioAnterior:undefined}}/>);expect(all('.stin').length).toBe(0);expect(all('.thash').length).toBe(0)});
  it('29. Agregar actualiza contador y almacenamiento',async()=>{await mount(<><ProductoCard producto={p}/><Header/></>);await pulsar(q('button.hm-btn'));expect(q('#contadorCarrito').textContent).toBe('1');expect(JSON.parse(localStorage.getItem('carrito')).length).toBe(1)});
  it('30. Header público muestra Login',async()=>{await mount(<Header/>);expect(v.container.textContent).toContain('Login');expect(v.container.textContent).toContain('Productos')});
@@ -18,9 +18,10 @@ describe('Componentes de tienda',()=>{let v;beforeEach(()=>{localStorage.clear()
  it('37. Tabs inicia en Semillas',async()=>{await mount(<TabsProductos/>);expect(all('.product-item').length).toBe(4);expect(v.container.textContent).toContain('Semillas Sueltas')});
  it('38. Tabs cambia categoría',async()=>{await mount(<TabsProductos/>);await pulsar([...all('.hm-tabs button')].find(x=>x.textContent==='Packs'));expect(q('.p-title').textContent).toContain('Packs');expect(all('.product-item').length).toBe(4)});
  it('39. Carrito vacío informa al usuario',async()=>{await mount(<CarritoPagina/>);expect(v.container.textContent).toContain('El carrito está vacío')});
- it('40. Carrito con productos muestra total e imagen',async()=>{localStorage.setItem('carrito',JSON.stringify([p]));await mount(<CarritoPagina/>);expect(q('#totalCarrito').textContent).toContain('12.50');expect(q('.imagen-producto-carrito').getAttribute('src')).toContain('img/1.jpg')});
- it('41. Eliminar un producto recalcula total',async()=>{localStorage.setItem('carrito',JSON.stringify([p,p]));await mount(<CarritoPagina/>);await pulsar(q('.btn-eliminar'));expect(all('.producto-carrito').length).toBe(1);expect(q('#totalCarrito').textContent).toContain('12.50')});
+ it('40. Carrito con productos muestra total e imagen',async()=>{localStorage.setItem('carrito',JSON.stringify([p]));await mount(<CarritoPagina/>);expect(q('#totalCarrito').textContent).toContain('$13');expect(q('.imagen-producto-carrito').getAttribute('src')).toContain('img/1.jpg')});
+ it('41. Eliminar un producto recalcula total',async()=>{localStorage.setItem('carrito',JSON.stringify([p,p]));await mount(<CarritoPagina/>);await pulsar(q('.btn-eliminar'));expect(all('.producto-carrito').length).toBe(1);expect(q('#totalCarrito').textContent).toContain('$13')});
  it('42. Vaciar carrito muestra vista vacía',async()=>{localStorage.setItem('carrito',JSON.stringify([p]));await mount(<CarritoPagina/>);await pulsar([...all('button')].find(x=>x.textContent==='Vaciar carrito'));expect(v.container.textContent).toContain('El carrito está vacío')});
- it('43. Pago de demo muestra aviso',async()=>{localStorage.setItem('carrito',JSON.stringify([p]));spyOn(window,'alert');await mount(<CarritoPagina/>);await pulsar([...all('button')].find(x=>x.textContent==='Proceder al pago'));expect(window.alert).toHaveBeenCalled()});
- it('44. Layout muestra Header Footer y contenido',async()=>{await mount(<Layout><p id="contenido">Hola</p></Layout>);expect(q('#contenido').textContent).toBe('Hola');expect(all('footer a').length).toBe(3);expect(q('.hm-header')).not.toBeNull()});
+ it('43. Carrito ofrece continuar al checkout',async()=>{localStorage.setItem('carrito',JSON.stringify([p]));await mount(<CarritoPagina/>);expect([...all('button')].some(x=>x.textContent==='Continuar con la compra')).toBeTrue()});
+ it('44. Vendedor solo ve catálogo y órdenes, sin carrito',async()=>{apiMock.sesion(vendedorApi);await mount(<Header/>);await esperar(()=>v.container.textContent.includes('Órdenes'));expect(v.container.textContent).toContain('Productos');expect(v.container.textContent).not.toContain('Blog');expect(q('#contadorCarrito')).toBeNull()});
+ it('45. Layout muestra Header Footer y contenido',async()=>{await mount(<Layout><p id="contenido">Hola</p></Layout>);expect(q('#contenido').textContent).toBe('Hola');expect(all('footer a').length).toBe(3);expect(q('.hm-header')).not.toBeNull()});
 });

@@ -3,7 +3,7 @@ const AuthContext=createContext(null);
 let tokenEnMemoria=null;
 let renovacionEnCurso=null;
 export function obtenerToken(){return tokenEnMemoria;}
-function perfilNormalizado(u){return u?{...u,rol:u.rol==='ADMIN'?'Administrador':'Cliente'}:null;}
+function perfilNormalizado(u){const roles={ADMIN:'Administrador',VENDEDOR:'Vendedor',CLIENTE:'Cliente'};return u?{...u,rol:roles[u.rol]||u.rol}:null;}
 async function peticion(url,body){
  const res=await fetch(url,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const data=await res.json().catch(()=>({}));
